@@ -1,22 +1,16 @@
 name: format
-
-on:
-  # Trigger the workflow on push or pull request,
-  # but only for the main branch
-  push:
-    branches:
-      - master
-      - 'releases/**'
-  pull_request:
-    branches:
-      - master
-      - 'releases/**'
 jobs:
   format:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+        - 8629:8080
     strategy:
       matrix:
-        python-version: ["3.8"]
+        python-version:
+        - '3.8'
     steps:
     - uses: actions/checkout@v3
     - name: Set up Python ${{ matrix.python-version }}
@@ -24,30 +18,33 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
+      run: 'python -m pip install --upgrade pip
+
         pip install yapf==0.32.0
+
         pip install toml==0.10.2
+
         pip install black==22.10.0
+
         pip install isort==5.12.0
+
+        '
     - name: Running yapf
-      run: |
-        yapf --diff --recursive ./ --exclude 'sky/skylet/ray_patches/**' \
-            --exclude 'sky/skylet/providers/gcp/**' \
-            --exclude 'sky/skylet/providers/azure/**' \
-            --exclude 'sky/skylet/providers/ibm/**'
+      run: "yapf --diff --recursive ./ --exclude 'sky/skylet/ray_patches/**' \\\n\
+        \    --exclude 'sky/skylet/providers/aws/**' \\\n    --exclude 'sky/skylet/providers/gcp/**'\
+        \ \\\n    --exclude 'sky/skylet/providers/azure/**' \\\n    --exclude 'sky/skylet/providers/ibm/**'\n"
     - name: Running black
-      run: |
-        black --diff --check sky/skylet/providers/gcp/ \
-            sky/skylet/providers/azure/ \
-            sky/skylet/providers/ibm/
+      run: "dirs=()\nfor dir in \\\n  sky/skylet/providers/aws/ \\\n  sky/skylet/providers/gcp/\
+        \ \\\n  sky/skylet/providers/azure/ \\\n  sky/skylet/providers/ibm/\ndo\n\
+        \  if [ -d \"$dir\" ]; then\n    dirs+=(\"$dir\")\n  fi\ndone\nif [ ${#dirs[@]}\
+        \ -gt 0 ]; then\n  black --diff --check \"${dirs[@]}\"\nfi\n"
     - name: Running isort for black formatted files
-      run: |
-        isort --diff --check --profile black -l 88 -m 3 \
-            sky/skylet/providers/ibm/
+      run: "isort --diff --check --profile black -l 88 -m 3 \\\n    sky/skylet/providers/ibm/\n"
     - name: Running isort for yapf formatted files
-      run: |
-        isort --diff --check ./ --sg 'sky/skylet/ray_patches/**' \
-            --sg 'sky/skylet/providers/gcp/**' \
-            --sg 'sky/skylet/providers/azure/**' \
-            --sg 'sky/skylet/providers/ibm/**'
+      run: "isort --diff --check ./ --sg 'sky/skylet/ray_patches/**' \\\n    --sg\
+        \ 'sky/skylet/providers/aws/**' \\\n    --sg 'sky/skylet/providers/gcp/**'\
+        \ \\\n    --sg 'sky/skylet/providers/azure/**' \\\n    --sg 'sky/skylet/providers/ibm/**'\n"
+env:
+  PIP_INDEX_URL: http://localhost:8629/2023-11-09
+  UV_INDEX_URL: http://localhost:8629/2023-11-09
+'on': push
