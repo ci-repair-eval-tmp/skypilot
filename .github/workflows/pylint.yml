@@ -1,23 +1,16 @@
 name: Pylint
-
-on:
-  # Trigger the workflow on push or pull request,
-  # but only for the main branch
-  push:
-    branches:
-      - master
-      - 'releases/**'
-  pull_request:
-    branches:
-      - master
-      - 'releases/**'
-
 jobs:
   pylint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    services:
+      pypi_wayback:
+        image: ghcr.io/waleko/pypi-wayback
+        ports:
+        - 8629:8080
     strategy:
       matrix:
-        python-version: ["3.8"]
+        python-version:
+        - '3.8'
     steps:
     - uses: actions/checkout@v3
     - name: Set up Python ${{ matrix.python-version }}
@@ -25,11 +18,20 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
     - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
+      run: 'python -m pip install --upgrade pip
+
         pip install ".[all]"
+
         pip install pylint==2.8.2
+
         pip install pylint-quotes==0.2.3
+
+        '
     - name: Analysing the code with pylint
-      run: |
-        pylint --load-plugins pylint_quotes sky
+      run: 'pylint --load-plugins pylint_quotes sky
+
+        '
+env:
+  PIP_INDEX_URL: http://localhost:8629/2023-11-07
+  UV_INDEX_URL: http://localhost:8629/2023-11-07
+'on': push
