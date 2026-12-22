@@ -4674,7 +4674,7 @@ class CloudVmRayBackend(backends.Backend['CloudVmRayResourceHandle']):
 
     def _has_csync(self, cluster_name: str) -> bool:
         """Chekcs if there are CSYNC mode storages within the cluster."""
-        storage_mounts = self._get_storage_mounts_metadata(cluster_name)
+        storage_mounts = self.get_storage_mounts_metadata(cluster_name)
         if storage_mounts is not None:
             for _, storage_obj in storage_mounts.items():
                 if storage_obj.mode == storage_utils.StorageMode.CSYNC:
