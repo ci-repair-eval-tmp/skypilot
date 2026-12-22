@@ -819,25 +819,23 @@ class Storage(object):
         source = override_args.get('source', metadata.source)
         name = override_args.get('name', metadata.storage_name)
         # If the source is a list, it consists of local paths
-        if not isinstance(source, list): 
+        if not isinstance(source, list):
             if data_utils.is_cloud_store_url(source):
                 name = None
-
-        storage_obj = cls(name=name,
-                          source=source,
-                          sync_on_reconstruction=override_args.get(
-                              'sync_on_reconstruction', True))
 
         # For backward compatibility
         # TODO(Doyoung): Implement __setstate__ to resolve backwards
         # compatibility issue
-        if hasattr(metadata, 'interval_seconds'):
-            storage_obj.interval_seconds = metadata.interval_seconds
-
-        if hasattr(metadata, 'mode'):
-            if metadata.mode:
-                storage_obj.mode = override_args.get('mode', metadata.mode)
-
+        mode = getattr(metadata, 'mode', None)
+        mode = override_args.get('mode', mode) or StorageMode.MOUNT
+        interval_seconds = getattr(metadata, 'interval_seconds', None)
+        storage_obj = cls(name=name,
+                          source=source,
+                          mode=mode,
+                          interval_seconds=override_args.get(
+                              'interval_seconds', interval_seconds),
+                          sync_on_reconstruction=override_args.get(
+                              'sync_on_reconstruction', True))
         return storage_obj
 
     def add_store(self, store_type: Union[str, StoreType]) -> AbstractStore:
